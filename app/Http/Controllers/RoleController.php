@@ -28,6 +28,11 @@ class RoleController extends Controller
         return Inertia::render('Roles/Index', [
             'roles' => $roles,
             'permissions' => $permissions,
+            'can' => [
+                'create' => auth()->user()->can('create roles'),
+                'edit' => auth()->user()->can('edit roles'),
+                'delete' => auth()->user()->can('delete roles'),
+            ],
         ]);
     }
 

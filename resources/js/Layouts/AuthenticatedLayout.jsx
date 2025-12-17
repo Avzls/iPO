@@ -59,7 +59,9 @@ const ChevronDownIcon = ({ isOpen }) => (
 );
 
 export default function AuthenticatedLayout({ header, children }) {
-    const user = usePage().props.auth.user;
+    const { auth } = usePage().props;
+    const user = auth.user;
+    const permissions = auth.permissions || {};
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [managementOpen, setManagementOpen] = useState(true);
 
@@ -70,6 +72,8 @@ export default function AuthenticatedLayout({ header, children }) {
     const isManagementActive = () => {
         return route().current('users.index') || route().current('roles.index');
     };
+
+    const hasManagementAccess = permissions.view_users || permissions.view_roles;
 
     return (
         <div className="min-h-screen bg-gray-50">
@@ -99,7 +103,6 @@ export default function AuthenticatedLayout({ header, children }) {
                         <span className="text-xl font-bold text-gray-800">iPo</span>
                     </Link>
                     
-                    {/* Close button (mobile) */}
                     <button 
                         className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
                         onClick={() => setSidebarOpen(false)}
@@ -128,59 +131,64 @@ export default function AuthenticatedLayout({ header, children }) {
                         </Link>
 
                         {/* Management Users Dropdown */}
-                        <div>
-                            <button
-                                onClick={() => setManagementOpen(!managementOpen)}
-                                className={`
-                                    w-full flex items-center justify-between px-4 py-3 rounded-xl font-medium text-sm
-                                    transition-all duration-200
-                                    ${isManagementActive() && !managementOpen
-                                        ? 'bg-brand-50 text-brand-600' 
-                                        : 'text-gray-600 hover:bg-gray-100'
-                                    }
-                                `}
-                            >
-                                <div className="flex items-center gap-3">
-                                    <ManagementIcon />
-                                    Management Users
-                                </div>
-                                <ChevronDownIcon isOpen={managementOpen} />
-                            </button>
-                            
-                            {/* Submenu */}
-                            <div className={`overflow-hidden transition-all duration-200 ${managementOpen ? 'max-h-40' : 'max-h-0'}`}>
-                                <div className="mt-1 ml-4 pl-4 border-l-2 border-gray-100 space-y-1">
-                                    <Link
-                                        href={route('users.index')}
-                                        className={`
-                                            flex items-center gap-3 px-4 py-2.5 rounded-xl font-medium text-sm
-                                            transition-all duration-200
-                                            ${isActive('users.index') 
-                                                ? 'bg-gradient-to-r from-brand-400 to-brand-500 text-white shadow-lg shadow-brand-500/30' 
-                                                : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
-                                            }
-                                        `}
-                                    >
-                                        <UsersIcon />
-                                        Users
-                                    </Link>
-                                    <Link
-                                        href={route('roles.index')}
-                                        className={`
-                                            flex items-center gap-3 px-4 py-2.5 rounded-xl font-medium text-sm
-                                            transition-all duration-200
-                                            ${isActive('roles.index') 
-                                                ? 'bg-gradient-to-r from-brand-400 to-brand-500 text-white shadow-lg shadow-brand-500/30' 
-                                                : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
-                                            }
-                                        `}
-                                    >
-                                        <RolesIcon />
-                                        Roles
-                                    </Link>
+                        {hasManagementAccess && (
+                            <div>
+                                <button
+                                    onClick={() => setManagementOpen(!managementOpen)}
+                                    className={`
+                                        w-full flex items-center justify-between px-4 py-3 rounded-xl font-medium text-sm
+                                        transition-all duration-200
+                                        ${isManagementActive() && !managementOpen
+                                            ? 'bg-brand-50 text-brand-600' 
+                                            : 'text-gray-600 hover:bg-gray-100'
+                                        }
+                                    `}
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <ManagementIcon />
+                                        Management Users
+                                    </div>
+                                    <ChevronDownIcon isOpen={managementOpen} />
+                                </button>
+                                
+                                <div className={`overflow-hidden transition-all duration-200 ${managementOpen ? 'max-h-40' : 'max-h-0'}`}>
+                                    <div className="mt-1 ml-4 pl-4 border-l-2 border-gray-100 space-y-1">
+                                        {permissions.view_users && (
+                                            <Link
+                                                href={route('users.index')}
+                                                className={`
+                                                    flex items-center gap-3 px-4 py-2.5 rounded-xl font-medium text-sm
+                                                    transition-all duration-200
+                                                    ${isActive('users.index') 
+                                                        ? 'bg-gradient-to-r from-brand-400 to-brand-500 text-white shadow-lg shadow-brand-500/30' 
+                                                        : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
+                                                    }
+                                                `}
+                                            >
+                                                <UsersIcon />
+                                                Users
+                                            </Link>
+                                        )}
+                                        {permissions.view_roles && (
+                                            <Link
+                                                href={route('roles.index')}
+                                                className={`
+                                                    flex items-center gap-3 px-4 py-2.5 rounded-xl font-medium text-sm
+                                                    transition-all duration-200
+                                                    ${isActive('roles.index') 
+                                                        ? 'bg-gradient-to-r from-brand-400 to-brand-500 text-white shadow-lg shadow-brand-500/30' 
+                                                        : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'
+                                                    }
+                                                `}
+                                            >
+                                                <RolesIcon />
+                                                Roles
+                                            </Link>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        )}
 
                         {/* Profile */}
                         <Link
@@ -219,7 +227,6 @@ export default function AuthenticatedLayout({ header, children }) {
                 {/* Topbar */}
                 <header className="sticky top-0 z-30 h-20 bg-white/80 backdrop-blur-xl border-b border-gray-100">
                     <div className="flex items-center justify-between h-full px-6">
-                        {/* Mobile menu button */}
                         <button 
                             className="lg:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
                             onClick={() => setSidebarOpen(true)}
@@ -227,14 +234,12 @@ export default function AuthenticatedLayout({ header, children }) {
                             <MenuIcon />
                         </button>
                         
-                        {/* Page Title */}
                         <div className="hidden lg:block">
                             {header && (
                                 <h1 className="text-2xl font-bold text-gray-800">{header}</h1>
                             )}
                         </div>
                         
-                        {/* Right side - User Menu */}
                         <div className="flex items-center gap-4">
                             <Dropdown>
                                 <Dropdown.Trigger>
@@ -271,14 +276,12 @@ export default function AuthenticatedLayout({ header, children }) {
                     </div>
                 </header>
                 
-                {/* Mobile Header */}
                 {header && (
                     <div className="lg:hidden px-6 py-4 bg-white border-b border-gray-100">
                         <h1 className="text-xl font-bold text-gray-800">{header}</h1>
                     </div>
                 )}
                 
-                {/* Page Content */}
                 <main className="flex-1 p-6">
                     <div className="animate-fade-in">
                         {children}

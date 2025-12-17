@@ -1,6 +1,9 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, useForm, router } from '@inertiajs/react';
 import { useState } from 'react';
+import { useFlashMessages } from '@/Hooks/useFlashMessages';
+import { confirmDelete } from '@/Utils/swal';
+import { toast } from 'sonner';
 
 // Modal Component
 function Modal({ isOpen, onClose, title, children }) {
@@ -33,7 +36,9 @@ const permissionCategories = {
     'Permissions': ['view permissions'],
 };
 
-export default function RolesIndex({ roles, permissions }) {
+export default function RolesIndex({ roles, permissions, can }) {
+    useFlashMessages();
+    
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingRole, setEditingRole] = useState(null);
 
@@ -67,18 +72,27 @@ export default function RolesIndex({ roles, permissions }) {
         e.preventDefault();
         if (editingRole) {
             put(route('roles.update', editingRole.id), {
-                onSuccess: () => closeModal(),
+                onSuccess: () => {
+                    closeModal();
+                    toast.success('Role updated successfully');
+                },
             });
         } else {
             post(route('roles.store'), {
-                onSuccess: () => closeModal(),
+                onSuccess: () => {
+                    closeModal();
+                    toast.success('Role created successfully');
+                },
             });
         }
     };
 
-    const handleDelete = (role) => {
-        if (confirm(`Are you sure you want to delete the "${role.name}" role?`)) {
-            router.delete(route('roles.destroy', role.id));
+    const handleDelete = async (role) => {
+        const confirmed = await confirmDelete(role.name);
+        if (confirmed) {
+            router.delete(route('roles.destroy', role.id), {
+                onSuccess: () => toast.success('Role deleted successfully'),
+            });
         }
     };
 
@@ -111,12 +125,14 @@ export default function RolesIndex({ roles, permissions }) {
                     <h1 className="text-2xl font-bold text-gray-800">Roles</h1>
                     <p className="text-gray-500">Manage user roles and permissions</p>
                 </div>
-                <button onClick={openCreateModal} className="btn-brand">
-                    <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-                    </svg>
-                    New Role
-                </button>
+                {can.create && (
+                    <button onClick={openCreateModal} className="btn-brand">
+                        <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                        New Role
+                    </button>
+                )}
             </div>
 
             {/* Roles Table */}
@@ -127,7 +143,9 @@ export default function RolesIndex({ roles, permissions }) {
                             <th className="px-6 py-4 text-left text-sm font-semibold text-gray-600">Role Name</th>
                             <th className="px-6 py-4 text-left text-sm font-semibold text-gray-600">Permissions</th>
                             <th className="px-6 py-4 text-left text-sm font-semibold text-gray-600">Users</th>
-                            <th className="px-6 py-4 text-right text-sm font-semibold text-gray-600">Actions</th>
+                            {(can.edit || can.delete) && (
+                                <th className="px-6 py-4 text-right text-sm font-semibold text-gray-600">Actions</th>
+                            )}
                         </tr>
                     </thead>
                     <tbody>
@@ -162,28 +180,32 @@ export default function RolesIndex({ roles, permissions }) {
                                         {role.users_count} users
                                     </span>
                                 </td>
-                                <td className="px-6 py-4">
-                                    <div className="flex items-center justify-end gap-2">
-                                        <button 
-                                            onClick={() => openEditModal(role)}
-                                            className="p-2 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-brand-500 transition-colors"
-                                        >
-                                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                            </svg>
-                                        </button>
-                                        {role.name !== 'Super Admin' && (
-                                            <button 
-                                                onClick={() => handleDelete(role)}
-                                                className="p-2 rounded-lg hover:bg-red-50 text-gray-500 hover:text-red-500 transition-colors"
-                                            >
-                                                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                                </svg>
-                                            </button>
-                                        )}
-                                    </div>
-                                </td>
+                                {(can.edit || can.delete) && (
+                                    <td className="px-6 py-4">
+                                        <div className="flex items-center justify-end gap-2">
+                                            {can.edit && (
+                                                <button 
+                                                    onClick={() => openEditModal(role)}
+                                                    className="p-2 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-brand-500 transition-colors"
+                                                >
+                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                    </svg>
+                                                </button>
+                                            )}
+                                            {can.delete && role.name !== 'Super Admin' && (
+                                                <button 
+                                                    onClick={() => handleDelete(role)}
+                                                    className="p-2 rounded-lg hover:bg-red-50 text-gray-500 hover:text-red-500 transition-colors"
+                                                >
+                                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                                    </svg>
+                                                </button>
+                                            )}
+                                        </div>
+                                    </td>
+                                )}
                             </tr>
                         ))}
                     </tbody>

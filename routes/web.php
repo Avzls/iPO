@@ -25,16 +25,17 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    // Role & User Management (requires permission)
-    Route::middleware('can:view roles')->group(function () {
-        Route::resource('roles', RoleController::class)->except(['create', 'show', 'edit']);
-    });
+    // Role Management
+    Route::get('/roles', [RoleController::class, 'index'])->middleware('can:view roles')->name('roles.index');
+    Route::post('/roles', [RoleController::class, 'store'])->middleware('can:create roles')->name('roles.store');
+    Route::put('/roles/{role}', [RoleController::class, 'update'])->middleware('can:edit roles')->name('roles.update');
+    Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->middleware('can:delete roles')->name('roles.destroy');
 
-    Route::middleware('can:view users')->group(function () {
-        Route::get('/users', [UserController::class, 'index'])->name('users.index');
-        Route::put('/users/{user}/role', [UserController::class, 'updateRole'])->name('users.updateRole');
-        Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
-    });
+    // User Management
+    Route::get('/users', [UserController::class, 'index'])->middleware('can:view users')->name('users.index');
+    Route::post('/users', [UserController::class, 'store'])->middleware('can:create users')->name('users.store');
+    Route::put('/users/{user}/role', [UserController::class, 'updateRole'])->middleware('can:edit users')->name('users.updateRole');
+    Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('can:delete users')->name('users.destroy');
 });
 
 require __DIR__.'/auth.php';
