@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Spatie\Permission\Models\Role;
+
+class UserController extends Controller
+{
+    /**
+     * Display a listing of users.
+     */
+    public function index()
+    {
+        $users = User::with('roles')->get()->map(function ($user) {
+            return [
+                'id' => $user->id,
+                'name' => $user->name,
+                'username' => $user->username,
+                'email' => $user->email,
+                'roles' => $user->roles->pluck('name'),
+                'created_at' => $user->created_at->format('M d, Y'),
+            ];
+        });
+
+        $roles = Role::all()->pluck('name');
+
+        return Inertia::render('Users/Index', [
+            'users' => $users,
+            'roles' => $roles,
+        ]);
+    }
+
+    /**
+     * Update user roles.
+     */
+    public function updateRole(Request $request, User $user)
+    {
+        $request->validate([
+            'roles' => 'array',
+        ]);
+
+        $user->syncRoles($request->roles ?? []);
+
+        return redirect()->back()->with('success', 'User roles updated successfully.');
+    }
+
+    /**
+     * Remove the specified user.
+     */
+    public function destroy(User $user)
+    {
+        // Prevent deleting own account
+        if ($user->id === auth()->id()) {
+            return redirect()->back()->with('error', 'Cannot delete your own account.');
+        }
+
+        $user->delete();
+
+        return redirect()->back()->with('success', 'User deleted successfully.');
+    }
+}
